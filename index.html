@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#11162b">
+  <meta name="description" content="VuurVuur: een tweespeler-pixelplatformer voor één toestel. De ene speler springt, de andere blust.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="VuurVuur">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>VuurVuur</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+  <link rel="preload" href="./assets/kenney/fonts/KenneyPixel.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="./assets/kenney/fonts/KenneyMono.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <section id="top-zone" class="zone zone--top" aria-label="Bovenste speler: waterslang">
+      <div class="zone__rotor">
+        <span class="zone__eyebrow">BOVENSPELER</span>
+        <div class="zone__action">
+          <svg class="zone__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2c0 0-7 8-7 13a7 7 0 0 0 14 0C19 10 12 2 12 2Z" fill="currentColor"/>
+            <path d="M9 15c0 2 1 4 3 4 1.5 0 2.5-.8 2.5-2.2 0-1.5-1.1-2.7-2.2-4.3C11.2 13.6 9 13.7 9 15Z" fill="#bff2ff" opacity=".7"/>
+          </svg>
+          <span class="zone__copy">
+            <strong>HOUD VAST &amp; SLEEP</strong>
+            <small>om de waterstraal te richten</small>
+          </span>
+        </div>
+      </div>
+      <span class="zone__touch" aria-hidden="true"></span>
+    </section>
+
+    <div id="stage-shell" class="stage-shell">
+      <div id="stage" class="stage">
+        <canvas id="game" width="320" height="180" aria-label="Speelveld van VuurVuur"></canvas>
+        <div id="hud" class="hud" hidden>
+          <div class="hud__group">
+            <span id="hud-level" class="hud__level">LEVEL 1</span>
+            <span id="hud-hearts" class="hud__hearts" aria-label="Levens"></span>
+          </div>
+          <div class="hud__group hud__group--right">
+            <span id="hud-fires" class="hud__stat">0/0</span>
+            <span id="hud-time" class="hud__stat">0:00</span>
+            <button id="pause-button" class="hud__pause" type="button" aria-label="Pauze">II</button>
+          </div>
+        </div>
+        <div id="stage-toast" class="stage-toast" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <section id="bottom-zone" class="zone zone--bottom" aria-label="Onderste speler: springen">
+      <div class="zone__rotor">
+        <span class="zone__eyebrow">ONDERSPELER</span>
+        <div class="zone__action">
+          <svg class="zone__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3 5.5 10h4v11h5V10h4L12 3Z" fill="currentColor"/>
+          </svg>
+          <span class="zone__copy">
+            <strong>TIK OM TE SPRINGEN</strong>
+            <small>over het vuur heen</small>
+          </span>
+        </div>
+      </div>
+      <span class="zone__touch" aria-hidden="true"></span>
+    </section>
+  </div>
+
+  <div id="overlay" class="overlay" aria-live="polite">
+    <section class="screen screen--boot">
+      <div class="boot-mark">VUUR<span>VUUR</span></div>
+      <div class="boot-bar"><span id="boot-progress"></span></div>
+      <p id="boot-label">Vuur en water worden klaargezet…</p>
+    </section>
+  </div>
+
+  <div id="rotate-hint" class="rotate-hint">
+    <div class="rotate-hint__phone">▯</div>
+    <strong>Draai je toestel rechtop</strong>
+    <span>VuurVuur speelt met de twee spelers boven en onder het scherm.</span>
+  </div>
+
+  <noscript>
+    <div class="noscript">VuurVuur heeft JavaScript nodig om te kunnen spelen.</div>
+  </noscript>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
