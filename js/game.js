@@ -25,6 +25,16 @@ const BOTTLE_W = 9;
 const BOTTLE_H = 13;
 const WET_SLOW_DURATION = 1.1;
 const WET_SLOW_FACTOR = 0.6;
+// Large fires shrink as they lose health. They only start shrinking after
+// roughly a fifth of their health is gone, so a short spray still feels
+// meaningful, and they stop blocking once they are low enough to jump over.
+const FIRE_SHRINK_START = 0.8;
+const FIRE_SHRINK_MIN = 0.25;
+// The jump clears roughly 69px. A fire only stops blocking once it is low
+// enough that a well-timed jump can cross it without touching the flames.
+const FIRE_JUMPABLE_HEIGHT = 51;
+const FIRE_HIT_MIN_W = 16;
+const FIRE_HIT_MIN_H = 12;
 
 const THEMES = {
   meadow: {
@@ -435,11 +445,14 @@ export class Game {
 
     for (const fire of this.fires) {
       if (fire.out || !fire.blocks) continue;
-      const fireTop = GROUND_Y - fire.height;
+      const bounds = this.fireBounds(fire);
+      // Once a fire has burnt down enough, the hero can clear it with a jump.
+      if (bounds.height <= FIRE_JUMPABLE_HEIGHT) continue;
+      const fireTop = GROUND_Y - bounds.height;
       const verticalOverlap = this.hero.y + HERO_H > fireTop + 3;
-      const nearWall = this.hero.x + HERO_W + 2 >= fire.worldX;
-      if (verticalOverlap && nearWall && this.hero.x < fire.worldX + fire.width) {
-        this.hero.x = fire.worldX - HERO_W - 2;
+      const nearWall = this.hero.x + HERO_W + 2 >= bounds.left;
+      if (verticalOverlap && nearWall && this.hero.x < bounds.left + bounds.width) {
+        this.hero.x = bounds.left - HERO_W - 2;
         this.damageHero(fire);
         break;
       }
@@ -447,9 +460,10 @@ export class Game {
 
     for (const fire of this.fires) {
       if (fire.out) continue;
-      const fireTop = GROUND_Y - fire.height;
-      const fireLeft = fire.worldX + 2;
-      const fireRight = fire.worldX + fire.width - 2;
+      const bounds = this.fireBounds(fire);
+      const fireTop = GROUND_Y - bounds.height;
+      const fireLeft = bounds.left + 2;
+      const fireRight = bounds.left + bounds.width - 2;
       const overlapX = this.hero.x + HERO_W > fireLeft && this.hero.x < fireRight;
       const overlapY = this.hero.y + HERO_H > fireTop + 5;
       if (overlapX && overlapY) {
@@ -587,9 +601,12 @@ export class Game {
       let hit = false;
       for (const fire of this.fires) {
         if (fire.out) continue;
-        const left = fire.worldX - this.camera + 1;
-        const top = GROUND_Y - fire.height;
-        const right = left + fire.width - 2;
+        const bounds = this.fireBounds(fire);
+        const hitWidth = Math.max(bounds.width, FIRE_HIT_MIN_W);
+        const hitHeight = Math.max(bounds.height, FIRE_HIT_MIN_H);
+        const left = bounds.left - this.camera + (bounds.width - hitWidth) / 2;
+        const top = GROUND_Y - hitHeight;
+        const right = left + hitWidth;
         if (drop.x >= left - 4 && drop.x <= right + 4 && drop.y >= top - 2 && drop.y <= GROUND_Y + 1) {
           this.waterHitFire(fire, drop.x, drop.y);
           hit = true;
@@ -677,6 +694,7 @@ export class Game {
       fire.outTimer += dt;
 
       if (!fire.out) {
+        const bounds = this.fireBounds(fire);
         fire.smokeTimer -= dt;
         if (fire.smokeTimer <= 0) {
           fire.smokeTimer = randBetween(0.24, 0.5);
@@ -684,8 +702,8 @@ export class Game {
           if (screenX > -30 && screenX < WIDTH + 30 && this.particles.length < 220) {
             this.spawnParticle({
               kind: "smoke",
-              x: screenX + randBetween(-fire.width * 0.35, fire.width * 0.35),
-              y: GROUND_Y - fire.height * randBetween(0.35, 0.75),
+              x: screenX + randBetween(-bounds.width * 0.35, bounds.width * 0.35),
+              y: GROUND_Y - bounds.height * randBetween(0.35, 0.75),
               vx: randBetween(2, 9),
               vy: randBetween(-22, -10),
               gravity: -2,
@@ -699,8 +717,8 @@ export class Game {
           if (screenX > -20 && screenX < WIDTH + 20) {
             this.spawnParticle({
               kind: "ember",
-              x: screenX + randBetween(-fire.width * 0.4, fire.width * 0.4),
-              y: GROUND_Y - fire.height * randBetween(0.3, 0.9),
+              x: screenX + randBetween(-bounds.width * 0.4, bounds.width * 0.4),
+              y: GROUND_Y - bounds.height * randBetween(0.3, 0.9),
               vx: randBetween(-8, 8),
               vy: randBetween(-30, -8),
               gravity: 20,
@@ -711,6 +729,24 @@ export class Game {
         }
       }
     }
+  }
+
+  fireScale(fire) {
+    const health = clamp(fire.hp / fire.maxHp, 0, 1);
+    const shrink = clamp((FIRE_SHRINK_START - health) / FIRE_SHRINK_START, 0, 1);
+    return 1 - (1 - FIRE_SHRINK_MIN) * shrink;
+  }
+
+  fireBounds(fire) {
+    const scale = this.fireScale(fire);
+    const width = fire.width * scale;
+    const height = fire.height * scale;
+    return {
+      scale,
+      width,
+      height,
+      left: fire.worldX + (fire.width - width) / 2
+    };
   }
 
   finishLevel() {
@@ -1270,23 +1306,29 @@ export class Game {
     const ctx = this.ctx;
     const base = GROUND_Y;
     const center = x + fire.width / 2;
+    const bounds = this.fireBounds(fire);
+    const width = bounds.width;
+    const height = bounds.height;
+    const left = center - width / 2;
     const active = !fire.out;
     const seed = fire.id.length * 7 + fire.worldX * 0.13;
 
     if (active) {
-      const glow = ctx.createRadialGradient(center, base - fire.height * 0.35, 2, center, base - fire.height * 0.35, fire.height * 1.35);
+      const glow = ctx.createRadialGradient(center, base - height * 0.35, 2, center, base - height * 0.35, Math.max(8, height * 1.35));
       glow.addColorStop(0, "rgba(255, 142, 41, .15)");
       glow.addColorStop(0.55, "rgba(255, 109, 28, .07)");
       glow.addColorStop(1, "rgba(255, 109, 28, 0)");
       ctx.fillStyle = glow;
-      ctx.fillRect(center - fire.width * 1.3, base - fire.height * 1.5, fire.width * 2.6, fire.height * 1.6);
+      ctx.fillRect(center - width * 1.3, base - height * 1.5, width * 2.6, height * 1.6);
     }
 
     if (fire.type === "barrel") {
+      // The barrel itself stays put; only the flames on top die down.
       ctx.drawImage(this.assets.images.barrel, Math.round(center - 9), base - 18);
       ctx.fillStyle = "#4b2921";
       ctx.fillRect(Math.round(center - 7), base - 4, 14, 4);
     } else if (fire.type === "camp" || fire.type === "wide") {
+      // Logs are the fuel and keep their footprint while the flames shrink.
       ctx.fillStyle = "#4a2b22";
       ctx.fillRect(x + 2, base - 5, fire.width - 4, 4);
       ctx.fillStyle = "#6d402b";
@@ -1294,17 +1336,17 @@ export class Game {
       ctx.fillRect(x + fire.width * 0.55, base - 8, Math.max(5, fire.width * 0.26), 3);
     } else {
       ctx.fillStyle = "#3d2220";
-      ctx.fillRect(x + 1, base - 6, fire.width - 2, 6);
+      ctx.fillRect(left + 1, base - 6, Math.max(2, width - 2), 6);
     }
 
     if (active) {
       const flameBase = fire.type === "barrel" ? base - 13 : base - 3;
-      const flameHeight = fire.height - (fire.type === "barrel" ? 13 : 3);
+      const flameHeight = Math.max(4, height - (fire.type === "barrel" ? 13 : 3));
       const wet = fire.wetTimer > 0 ? 0.82 : 1;
       this.drawFlameCluster(
         center,
         flameBase,
-        fire.width,
+        width,
         flameHeight * wet,
         this.animTime,
         seed,
@@ -1313,18 +1355,18 @@ export class Game {
 
       if (fire.type === "wide") {
         this.drawFlameCluster(
-          center - fire.width * 0.3,
+          center - width * 0.3,
           flameBase,
-          fire.width * 0.56,
+          width * 0.56,
           flameHeight * 0.68,
           this.animTime + 0.4,
           seed + 4,
           fire.flashTimer > 0
         );
         this.drawFlameCluster(
-          center + fire.width * 0.31,
+          center + width * 0.31,
           flameBase,
-          fire.width * 0.54,
+          width * 0.54,
           flameHeight * 0.75,
           this.animTime + 0.8,
           seed + 8,
@@ -1334,18 +1376,18 @@ export class Game {
 
       if (fire.type === "giant") {
         this.drawFlameCluster(
-          center - 17,
+          center - width * 0.26,
           flameBase,
-          fire.width * 0.55,
+          width * 0.55,
           flameHeight * 0.75,
           this.animTime + 0.3,
           seed + 12,
           fire.flashTimer > 0
         );
         this.drawFlameCluster(
-          center + 17,
+          center + width * 0.26,
           flameBase,
-          fire.width * 0.55,
+          width * 0.55,
           flameHeight * 0.82,
           this.animTime + 0.6,
           seed + 19,
@@ -1353,17 +1395,18 @@ export class Game {
         );
       }
 
-      if (fire.required) {
-        const warningY = base - fire.height - 20 + Math.round(Math.sin(this.animTime * 4 + seed) * 2);
+      const labelHeight = Math.max(height, 18);
+      if (fire.required && height > FIRE_JUMPABLE_HEIGHT) {
+        const warningY = base - labelHeight - 20 + Math.round(Math.sin(this.animTime * 4 + seed) * 2);
         ctx.globalAlpha = 0.9;
         ctx.drawImage(this.assets.images.warningTriangle, Math.round(center - 9), warningY);
         ctx.globalAlpha = 1;
       }
 
       if (fire.hp < fire.maxHp) {
-        const barW = Math.max(20, fire.width);
+        const barW = Math.max(20, width);
         const barX = Math.round(center - barW / 2);
-        const barY = base - fire.height - 6;
+        const barY = base - labelHeight - 6;
         ctx.fillStyle = "rgba(14, 15, 25, .72)";
         ctx.fillRect(barX - 1, barY - 1, barW + 2, 5);
         ctx.fillStyle = "#ffce48";
@@ -1373,12 +1416,12 @@ export class Game {
       ctx.globalAlpha = 0.8;
       ctx.fillStyle = "#baa58f";
       for (let i = 0; i < 4; i += 1) {
-        const px = x + 3 + hash(seed + i) * Math.max(1, fire.width - 7);
+        const px = left + 3 + hash(seed + i) * Math.max(1, width - 7);
         const py = base - 4 - hash(seed + i + 9) * 6;
         ctx.fillRect(Math.round(px), Math.round(py), 3, 3);
       }
       ctx.fillStyle = "rgba(24, 24, 31, .35)";
-      ctx.fillRect(x + 2, base - 4, fire.width - 4, 3);
+      ctx.fillRect(left + 2, base - 4, Math.max(1, width - 4), 3);
       ctx.globalAlpha = 1;
     }
   }
