@@ -24,6 +24,8 @@ const overlay = document.getElementById("overlay");
 const hud = document.getElementById("hud");
 const hudLevel = document.getElementById("hud-level");
 const hudHearts = document.getElementById("hud-hearts");
+const hudWater = document.getElementById("hud-water");
+const hudWaterFill = document.getElementById("hud-water-fill");
 const hudFires = document.getElementById("hud-fires");
 const hudTime = document.getElementById("hud-time");
 const pauseButton = document.getElementById("pause-button");
@@ -124,6 +126,13 @@ function updateHud(state) {
     return `<img class="hud__heart" src="${source}" alt="">`;
   }).join("");
   hudHearts.setAttribute("aria-label", `${state.hearts} van ${state.maxHearts} levens`);
+  const water = Math.max(0, Math.min(state.maxWater, state.water ?? state.maxWater));
+  const waterPercent = Math.round((water / Math.max(1, state.maxWater)) * 100);
+  hudWaterFill.style.width = `${waterPercent}%`;
+  hudWater.setAttribute("aria-valuemax", String(state.maxWater));
+  hudWater.setAttribute("aria-valuenow", String(Math.round(water)));
+  hudWater.setAttribute("aria-valuetext", `${Math.round(water)} van ${state.maxWater} water`);
+  hudWater.classList.toggle("is-low", waterPercent <= 20);
   hudFires.textContent = `${state.extinguished}/${state.totalFires}`;
   hudFires.title = `${state.extinguished} van ${state.totalFires} branden geblust`;
   hudTime.textContent = formatTime(state.time);
@@ -177,13 +186,13 @@ function showMenu() {
           <svg class="control-card__icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3 5.5 10h4v11h5V10h4L12 3Z" fill="#ffd36a"/>
           </svg>
-          <div><strong>ONDER: SPRINGEN</strong><span>Tik met je vinger om over vuur te springen.</span></div>
+          <div><strong>ONDER: SPRINGEN</strong><span>Tik om over vuur te springen en waterflessen te pakken.</span></div>
         </div>
         <div class="control-card control-card--top">
           <svg class="control-card__icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 2c0 0-7 8-7 13a7 7 0 0 0 14 0C19 10 12 2 12 2Z" fill="#6ee3ff"/>
           </svg>
-          <div><strong>BOVEN: BLUSSEN</strong><span>Houd vast en sleep om de waterstraal te richten.</span></div>
+          <div><strong>BOVEN: BLUSSEN</strong><span>Houd vast en sleep om te richten. De watertank is beperkt.</span></div>
         </div>
       </div>
 

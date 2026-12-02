@@ -9,7 +9,7 @@ const HERO_H = 17;
 const HERO_DRAW_OFFSET_X = -3;
 const HERO_DRAW_OFFSET_Y = -2;
 const GRAVITY = 1300;
-const JUMP_SPEED = -405;
+const JUMP_SPEED = -435;
 const MAX_HEARTS = 3;
 
 const NOZZLE_X = 160;
@@ -18,6 +18,13 @@ const WATER_GRAVITY = 420;
 const WATER_FLIGHT_TIME = 0.36;
 const WATER_SPAWN_RATE = 72;
 const WATER_DAMAGE = 1.18;
+const MAX_WATER = 100;
+const WATER_USE_RATE = 18;
+const WATER_BOTTLE_AMOUNT = 40;
+const BOTTLE_W = 9;
+const BOTTLE_H = 13;
+const WET_SLOW_DURATION = 1.1;
+const WET_SLOW_FACTOR = 0.6;
 
 const THEMES = {
   meadow: {
@@ -140,6 +147,7 @@ function makeRng(seed) {
 function generateDecor(level) {
   const rng = makeRng(level.id * 1729 + 73);
   const fires = level.fires.map((fire) => fire.x);
+  const bottles = (level.bottles || []).map((bottle) => bottle.x);
   const decor = [];
   const kindsByTheme = {
     meadow: ["bushSmall", "bushBig", "plant", "plantAlt", "rock", "fence"],
@@ -153,7 +161,8 @@ function generateDecor(level) {
 
   while (x < level.length - 90) {
     const nearFire = fires.some((fireX) => Math.abs(fireX - x) < 48);
-    if (!nearFire && rng() > 0.22) {
+    const nearBottle = bottles.some((bottleX) => Math.abs(bottleX - x) < 42);
+    if (!nearFire && !nearBottle && rng() > 0.22) {
       const kind = kinds[Math.floor(rng() * kinds.length)];
       decor.push({
         x: Math.round(x),
@@ -187,6 +196,7 @@ export class Game {
     };
     this.fires = [];
     this.decor = [];
+    this.bottles = [];
     this.droplets = [];
     this.particles = [];
     this.camera = -HERO_SCREEN_X;
@@ -200,8 +210,14 @@ export class Game {
     this.hitFlash = 0;
     this.deathTimer = 0;
     this.extinguished = 0;
+    this.water = MAX_WATER;
+    this.maxWater = MAX_WATER;
+    this.wetTimer = 0;
+    this.wetSoundCooldown = 0;
+    this.emptyNotified = false;
     this.spray = {
       active: false,
+      requested: false,
       targetX: NOZZLE_X,
       displayX: NOZZLE_X,
       spawnAccumulator: 0
@@ -234,6 +250,12 @@ export class Game {
       outTimer: 0
     }));
     this.decor = generateDecor(level);
+    this.bottles = (level.bottles || []).map((bottle, index) => ({
+      ...bottle,
+      index,
+      collected: false,
+      bobPhase: index * 1.37
+    }));
     this.droplets = [];
     this.particles = [];
     this.camera = this.hero.x - HERO_SCREEN_X;
@@ -246,7 +268,13 @@ export class Game {
     this.hitFlash = 0;
     this.deathTimer = 0;
     this.extinguished = 0;
+    this.water = MAX_WATER;
+    this.maxWater = MAX_WATER;
+    this.wetTimer = 0;
+    this.wetSoundCooldown = 0;
+    this.emptyNotified = false;
     this.spray.active = false;
+    this.spray.requested = false;
     this.spray.targetX = NOZZLE_X;
     this.spray.displayX = NOZZLE_X;
     this.spray.spawnAccumulator = 0;
@@ -260,6 +288,7 @@ export class Game {
     if (!this.level) return;
     this.state = "playing";
     this.spray.active = false;
+    this.spray.requested = false;
     this.spray.spawnAccumulator = 0;
     this.hudSignature = "";
     this.emitHud(true);
@@ -270,6 +299,7 @@ export class Game {
     if (this.state !== "playing") return;
     this.state = "paused";
     this.spray.active = false;
+    this.spray.requested = false;
     this.audio.setSpray(false);
   }
 
@@ -282,6 +312,7 @@ export class Game {
   stop() {
     this.state = "idle";
     this.spray.active = false;
+    this.spray.requested = false;
     this.audio.setSpray(false);
   }
 
@@ -289,7 +320,9 @@ export class Game {
     if (typeof aim === "number") {
       this.spray.targetX = clamp(NOZZLE_X + aim * 150, 12, WIDTH - 12);
     }
-    const canSpray = Boolean(active) && this.state === "playing";
+    const requested = Boolean(active) && this.state === "playing";
+    this.spray.requested = requested;
+    const canSpray = requested && this.water > 0.01;
     if (canSpray === this.spray.active) return;
     this.spray.active = canSpray;
     this.audio.setSpray(canSpray);
@@ -320,6 +353,7 @@ export class Game {
       if (this.deathTimer <= 0) {
         this.state = "gameover";
         this.spray.active = false;
+        this.spray.requested = false;
         this.audio.setSpray(false);
         this.emitHud(true);
         this.callbacks.onGameOver?.(this.stats());
@@ -339,6 +373,8 @@ export class Game {
 
     this.elapsed += dt;
     this.iFrames = Math.max(0, this.iFrames - dt);
+    this.wetTimer = Math.max(0, this.wetTimer - dt);
+    this.wetSoundCooldown = Math.max(0, this.wetSoundCooldown - dt);
     this.shake = Math.max(0, this.shake - dt * 14);
     this.hitFlash = Math.max(0, this.hitFlash - dt * 2.4);
     this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
@@ -347,6 +383,7 @@ export class Game {
     this.updateAim(dt);
     this.updateHero(dt);
     this.camera = this.hero.x - HERO_SCREEN_X;
+    this.updateBottles(dt);
     this.updateSpray(dt);
     this.updateDroplets(dt);
     this.updateFires(dt);
@@ -393,7 +430,8 @@ export class Game {
       this.coyote = 0.09;
     }
 
-    this.hero.x += this.level.speed * dt;
+    const speedFactor = this.wetTimer > 0 ? WET_SLOW_FACTOR : 1;
+    this.hero.x += this.level.speed * speedFactor * dt;
 
     for (const fire of this.fires) {
       if (fire.out || !fire.blocks) continue;
@@ -420,6 +458,33 @@ export class Game {
     }
   }
 
+  updateBottles(dt) {
+    for (const bottle of this.bottles) {
+      if (bottle.collected) continue;
+      bottle.bobPhase += dt * 2.8;
+      const screenX = bottle.x - this.camera;
+      if (screenX < -24 || screenX > WIDTH + 24) continue;
+
+      const centerY = GROUND_Y - bottle.height;
+      const heroLeft = HERO_SCREEN_X;
+      const heroRight = HERO_SCREEN_X + HERO_W;
+      const heroTop = this.hero.y;
+      const heroBottom = this.hero.y + HERO_H;
+      const overlapX = heroRight > screenX - BOTTLE_W / 2 && heroLeft < screenX + BOTTLE_W / 2;
+      const overlapY = heroBottom > centerY - BOTTLE_H / 2 && heroTop < centerY + BOTTLE_H / 2;
+
+      if (overlapX && overlapY) {
+        bottle.collected = true;
+        this.water = Math.min(this.maxWater, this.water + WATER_BOTTLE_AMOUNT);
+        this.emptyNotified = false;
+        this.spawnSplash(screenX, centerY, 7);
+        this.audio.play("splash", 0.3, 1.08);
+        this.notify(`WATER +${WATER_BOTTLE_AMOUNT}`, 720);
+        this.emitHud(true);
+      }
+    }
+  }
+
   damageHero(fire) {
     if (this.iFrames > 0 || this.state !== "playing") return;
     this.hearts -= 1;
@@ -440,17 +505,48 @@ export class Game {
       this.state = "dying";
       this.deathTimer = 0.95;
       this.spray.active = false;
+      this.spray.requested = false;
       this.audio.setSpray(false);
       this.emitHud(true);
     }
   }
 
   updateSpray(dt) {
-    if (!this.spray.active) return;
+    const wantsWater = this.spray.requested && this.state === "playing";
+
+    if (!wantsWater || this.water <= 0) {
+      if (this.spray.active) {
+        this.spray.active = false;
+        this.spray.spawnAccumulator = 0;
+        this.audio.setSpray(false);
+      }
+      if (wantsWater && this.water <= 0 && !this.emptyNotified) {
+        this.emptyNotified = true;
+        this.notify("WATER OP!", 900);
+      }
+      return;
+    }
+
+    if (!this.spray.active) {
+      this.spray.active = true;
+      this.audio.setSpray(true);
+    }
+
+    this.water = Math.max(0, this.water - WATER_USE_RATE * dt);
     this.spray.spawnAccumulator += dt * WATER_SPAWN_RATE;
     while (this.spray.spawnAccumulator >= 1) {
       this.spray.spawnAccumulator -= 1;
       this.spawnDroplet();
+    }
+
+    if (this.water <= 0) {
+      this.spray.active = false;
+      this.spray.spawnAccumulator = 0;
+      this.audio.setSpray(false);
+      if (!this.emptyNotified) {
+        this.emptyNotified = true;
+        this.notify("WATER OP!", 900);
+      }
     }
   }
 
@@ -501,6 +597,17 @@ export class Game {
         }
       }
 
+      if (!hit) {
+        const heroLeft = HERO_SCREEN_X - 1;
+        const heroRight = HERO_SCREEN_X + HERO_W + 1;
+        const heroTop = this.hero.y - 1;
+        const heroBottom = this.hero.y + HERO_H + 1;
+        if (drop.x >= heroLeft && drop.x <= heroRight && drop.y >= heroTop && drop.y <= heroBottom) {
+          this.wetHero(drop.x, drop.y);
+          hit = true;
+        }
+      }
+
       if (!hit && drop.y >= GROUND_Y - 1) {
         this.spawnSplash(drop.x, GROUND_Y - 1, 2);
         hit = true;
@@ -509,6 +616,15 @@ export class Game {
       if (hit || drop.life <= 0 || drop.x < -20 || drop.x > WIDTH + 20) {
         this.droplets.splice(i, 1);
       }
+    }
+  }
+
+  wetHero(x, y) {
+    this.wetTimer = WET_SLOW_DURATION;
+    this.spawnSplash(x, y, 2);
+    if (this.wetSoundCooldown <= 0) {
+      this.wetSoundCooldown = 0.22;
+      this.audio.play("splash", 0.18, 1.16);
     }
   }
 
@@ -601,6 +717,7 @@ export class Game {
     if (this.state !== "playing") return;
     this.state = "complete";
     this.spray.active = false;
+    this.spray.requested = false;
     this.audio.setSpray(false);
     this.audio.play("complete", 0.5);
     this.spawnConfetti();
@@ -615,14 +732,16 @@ export class Game {
       time: this.elapsed,
       timeLabel: formatTime(this.elapsed),
       extinguished: this.extinguished,
-      totalFires: this.fires.length
+      totalFires: this.fires.length,
+      water: this.water,
+      maxWater: this.maxWater
     };
   }
 
   emitHud(force = false) {
     if (!this.level) return;
     const seconds = Math.floor(this.elapsed);
-    const signature = `${this.hearts}|${seconds}|${this.extinguished}|${this.state}`;
+    const signature = `${this.hearts}|${seconds}|${this.extinguished}|${Math.ceil(this.water)}|${this.state}`;
     if (!force && signature === this.hudSignature) return;
     this.hudSignature = signature;
     this.callbacks.onHud?.({
@@ -634,6 +753,8 @@ export class Game {
       timeLabel: formatTime(this.elapsed),
       extinguished: this.extinguished,
       totalFires: this.fires.length,
+      water: this.water,
+      maxWater: this.maxWater,
       state: this.state
     });
   }
@@ -786,6 +907,7 @@ export class Game {
     this.drawFinish();
     if (this.level) {
       this.drawFires();
+      this.drawBottles();
       this.drawHero();
       this.drawDroplets();
       this.drawParticles();
@@ -1290,6 +1412,37 @@ export class Game {
     }
   }
 
+  drawBottles() {
+    const ctx = this.ctx;
+    for (const bottle of this.bottles) {
+      if (bottle.collected) continue;
+      const screenX = bottle.x - this.camera;
+      if (screenX < -24 || screenX > WIDTH + 24) continue;
+      const bob = Math.round(Math.sin(bottle.bobPhase) * 2);
+      const cx = Math.round(screenX);
+      const cy = Math.round(GROUND_Y - bottle.height + bob);
+      const top = cy - 6;
+
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = "#58d9ff";
+      ctx.fillRect(cx - 6, top - 3, 12, 17);
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = "#173044";
+      ctx.fillRect(cx - 4, top, 8, BOTTLE_H);
+      ctx.fillStyle = "#58d9ff";
+      ctx.fillRect(cx - 3, top + 4, 6, 8);
+      ctx.fillStyle = "#bff4ff";
+      ctx.fillRect(cx - 2, top + 5, 2, 5);
+      ctx.fillStyle = "#2b3348";
+      ctx.fillRect(cx - 2, top - 3, 4, 3);
+      ctx.fillStyle = "#8aa0b5";
+      ctx.fillRect(cx - 2, top - 1, 4, 2);
+      ctx.fillStyle = "#d7f9ff";
+      ctx.fillRect(cx - 1, top - 2, 1, 1);
+    }
+  }
+
   drawHero() {
     const ctx = this.ctx;
     const hero = this.hero;
@@ -1321,6 +1474,16 @@ export class Game {
     }
     ctx.restore();
     ctx.globalAlpha = 1;
+
+    if (this.wetTimer > 0 && this.state === "playing") {
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = "#58d9ff";
+      ctx.fillRect(x + 1, Math.round(y) + 3, HERO_W - 1, HERO_H - 3);
+      ctx.globalAlpha = 0.7;
+      ctx.fillRect(x + 2, Math.round(y) + 5, 2, 2);
+      ctx.fillRect(x + 8, Math.round(y) + 10, 2, 2);
+      ctx.globalAlpha = 1;
+    }
 
     if (this.state === "playing" && !this.spray.active) {
       ctx.globalAlpha = 0.55;
@@ -1409,10 +1572,11 @@ export class Game {
     ctx.fillStyle = "#42526d";
     ctx.fillRect(NOZZLE_X - 1, 4, 2, 14);
 
-    // Rotating nozzle.
+    // Rotating nozzle. The canvas y-axis points down, so the visual rotation
+    // is the opposite of the ballistic angle used for the water stream.
     ctx.save();
     ctx.translate(NOZZLE_X, NOZZLE_Y);
-    ctx.rotate(angle);
+    ctx.rotate(-angle);
     ctx.fillStyle = "#1b2334";
     ctx.fillRect(-6, -2, 12, 7);
     ctx.fillStyle = "#9aa9bc";
@@ -1424,9 +1588,11 @@ export class Game {
     ctx.restore();
 
     if (active) {
+      const tipX = NOZZLE_X + Math.sin(angle) * 8;
+      const tipY = NOZZLE_Y + Math.cos(angle) * 8;
       ctx.globalAlpha = 0.5 + Math.sin(this.animTime * 18) * 0.18;
       ctx.fillStyle = "#9df3ff";
-      ctx.fillRect(NOZZLE_X - 2, NOZZLE_Y + 8, 4, 2);
+      ctx.fillRect(Math.round(tipX) - 2, Math.round(tipY), 4, 2);
       ctx.globalAlpha = 1;
     }
   }

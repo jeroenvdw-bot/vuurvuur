@@ -1,5 +1,5 @@
 // VuurVuur service worker — offline-first static PWA.
-const CACHE_VERSION = "vuurvuur-v1";
+const CACHE_VERSION = "vuurvuur-v2";
 const CACHE_NAME = `${CACHE_VERSION}-shell`;
 
 const PRECACHE = [

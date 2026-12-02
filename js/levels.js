@@ -1,5 +1,6 @@
 // Hand-authored levels. Distances are in world pixels (320 px = one screen).
 // Fires are placed on the ground; the hose can reach anywhere on screen.
+// Water bottles hang above the ground so the lower player has to jump for them.
 
 export const LEVELS = [
   {
@@ -13,7 +14,7 @@ export const LEVELS = [
     intro: [
       "Onder: tik waar dan ook in het onderste vlak om te springen.",
       "Boven: houd je vinger in het bovenste vlak en sleep links of rechts om te richten.",
-      "Blus een brand voordat je hem raakt. Of spring er met een goede timing overheen."
+      "Water is beperkt. Spring onderweg naar de zwevende flessen om bij te tanken."
     ],
     fires: [
       { x: 650, type: "camp" },
@@ -23,6 +24,12 @@ export const LEVELS = [
       { x: 2260, type: "wide" },
       { x: 2690, type: "camp" },
       { x: 3090, type: "barrel" }
+    ],
+    bottles: [
+      { x: 860, height: 40 },
+      { x: 1685, height: 46 },
+      { x: 2475, height: 42 },
+      { x: 3300, height: 48 }
     ]
   },
   {
@@ -36,7 +43,7 @@ export const LEVELS = [
     intro: [
       "Brede branden zijn lastiger om over heen te springen.",
       "Laat de bovenste speler de grootste vlammen vooraf nat spuiten.",
-      "Water blijft stromen zolang de vinger op het scherm rust."
+      "De tank raakt leeg: spring naar flessen voordat je water op is."
     ],
     fires: [
       { x: 620, type: "camp" },
@@ -48,6 +55,13 @@ export const LEVELS = [
       { x: 2800, type: "barrel" },
       { x: 3170, type: "wide" },
       { x: 3480, type: "camp" }
+    ],
+    bottles: [
+      { x: 780, height: 40 },
+      { x: 1500, height: 46 },
+      { x: 2245, height: 42 },
+      { x: 2985, height: 48 },
+      { x: 3650, height: 40 }
     ]
   },
   {
@@ -61,7 +75,7 @@ export const LEVELS = [
     intro: [
       "Een hoge vuurmuur stopt het personage. Alleen water kan erdoorheen.",
       "Blijf richten terwijl het personage dichterbij komt.",
-      "Een geblusd obstakel verdwijnt: er is dan geen sprong meer nodig."
+      "Pak vlak voor een muur een fles: zonder water kom je niet verder."
     ],
     fires: [
       { x: 560, type: "camp" },
@@ -74,6 +88,13 @@ export const LEVELS = [
       { x: 3160, type: "barrel" },
       { x: 3510, type: "wide" },
       { x: 3820, type: "camp" }
+    ],
+    bottles: [
+      { x: 730, height: 40 },
+      { x: 1415, height: 48 },
+      { x: 2165, height: 42 },
+      { x: 2950, height: 46 },
+      { x: 3650, height: 40 }
     ]
   },
   {
@@ -87,7 +108,7 @@ export const LEVELS = [
     intro: [
       "Niet elke brand hoeft geblust te worden: sommige zijn prima te springen.",
       "Bewaar je water voor de hoge vuurmuren met het waarschuwingsbord.",
-      "De onderste speler kan blijven doorgaan, ook als de bovenste speler even mist."
+      "Spring naar flessen om de tank te vullen; mik daarna weer op de muren."
     ],
     fires: [
       { x: 540, type: "camp" },
@@ -102,6 +123,14 @@ export const LEVELS = [
       { x: 3440, type: "wide" },
       { x: 3740, type: "barrel" },
       { x: 4070, type: "camp" }
+    ],
+    bottles: [
+      { x: 700, height: 40 },
+      { x: 1325, height: 46 },
+      { x: 1650, height: 50 },
+      { x: 2335, height: 42 },
+      { x: 2965, height: 48 },
+      { x: 3905, height: 40 }
     ]
   },
   {
@@ -115,7 +144,7 @@ export const LEVELS = [
     intro: [
       "De finale: een reusachtige brand verspert de weg.",
       "Richt meteen zodra het vuur in beeld komt en houd de straal erop.",
-      "Als het personage een brandmuur raakt, verlies je een hart. Blijf dus blussen!"
+      "De tank is klein. Pak elke fles onderweg en bewaar water voor de muren."
     ],
     fires: [
       { x: 520, type: "camp" },
@@ -132,6 +161,14 @@ export const LEVELS = [
       { x: 3960, type: "camp" },
       { x: 4220, type: "wall", required: true },
       { x: 4650, type: "giant", required: true }
+    ],
+    bottles: [
+      { x: 670, height: 40 },
+      { x: 1570, height: 48 },
+      { x: 2230, height: 42 },
+      { x: 2850, height: 48 },
+      { x: 3500, height: 42 },
+      { x: 4100, height: 50 }
     ]
   }
 ];
@@ -160,14 +197,14 @@ export const FIRE_TYPES = {
   },
   wall: {
     width: 30,
-    height: 70,
+    height: 84,
     hp: 92,
     blocks: true,
     label: "vuurmuur"
   },
   giant: {
     width: 66,
-    height: 82,
+    height: 96,
     hp: 145,
     blocks: true,
     label: "grote brand"

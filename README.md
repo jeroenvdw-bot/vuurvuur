@@ -2,9 +2,10 @@
 
 Een korte, handgemaakte 2D-pixelplatformer voor **twee spelers op één smartphone of tablet**. Leg het toestel plat op tafel, rechtop in portretstand: de onderste speler springt, de bovenste speler richt en bedient de waterslang.
 
-- **Onderste speler:** tik in het onderste vlak om te springen.
+- **Onderste speler:** tik in het onderste vlak om te springen en spring onderweg naar zwevende waterflessen.
 - **Bovenste speler:** houd vast in het bovenste vlak om te spuiten en sleep horizontaal om de waterstraal te richten.
 - **Samen:** blus brandende obstakels of spring er op tijd overheen. Hoge vuurmuren móeten geblust worden.
+- **Water is beperkt:** spuiten verbruikt water, flessen vullen de tank weer aan. Raakt de straal de onderste speler, dan vertraagt die even.
 - **Doel:** haal alle vijf korte levels, verlies niet al je harten en verzamel sterren.
 
 ## Spelen
@@ -55,6 +56,7 @@ assets/                  Kenney CC0-assets, lettertypen, geluid en icons
 - Zero-build, zero-dependency frontend.
 - Canvas-resolutie 320×180, pixel-perfect geschaald met `image-rendering: pixelated`.
 - Water gebruikt een vaste ballistische boog met een vaste vliegtijd; de horizontale vingerpositie bepaalt het doelpunt op de grond.
+- De watertank is eindig; flessen hangen op springhoogte en vullen de tank aan.
 - Multitouch via Pointer Events, met pointer capture per zone.
 - Relatieve paden (`./`) zodat de app zowel op GitHub Pages in een subpad als lokaal werkt.
 - GitHub Actions workflow publiceert de map automatisch naar GitHub Pages.

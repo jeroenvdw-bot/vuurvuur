@@ -30,7 +30,7 @@
           </svg>
           <span class="zone__copy">
             <strong>HOUD VAST &amp; SLEEP</strong>
-            <small>om de waterstraal te richten</small>
+            <small>richt de straal · water is beperkt</small>
           </span>
         </div>
       </div>
@@ -44,6 +44,12 @@
           <div class="hud__group">
             <span id="hud-level" class="hud__level">LEVEL 1</span>
             <span id="hud-hearts" class="hud__hearts" aria-label="Levens"></span>
+            <span id="hud-water" class="hud__water" role="meter" aria-label="Water" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <svg class="hud__water-icon" viewBox="0 0 8 10" aria-hidden="true">
+                <path d="M4 0S.5 4 .5 6.5a3.5 3.5 0 0 0 7 0C7.5 4 4 0 4 0Z" fill="currentColor"/>
+              </svg>
+              <span class="hud__water-track"><span id="hud-water-fill" class="hud__water-fill"></span></span>
+            </span>
           </div>
           <div class="hud__group hud__group--right">
             <span id="hud-fires" class="hud__stat">0/0</span>
@@ -64,7 +70,7 @@
           </svg>
           <span class="zone__copy">
             <strong>TIK OM TE SPRINGEN</strong>
-            <small>over het vuur heen</small>
+            <small>over vuur heen en pak water</small>
           </span>
         </div>
       </div>
