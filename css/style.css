@@ -31,6 +31,27 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+  /* Touch strips grow with the screen height, but stay usable on short ones. */
+  --zone-height: clamp(96px, 17vh, 148px);
+}
+
+@media (orientation: landscape) {
+  :root {
+    /* Landscape screens are width-limited, so leave more room for the stage. */
+    --zone-height: clamp(64px, 12vh, 96px);
+  }
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --zone-height: clamp(96px, 17dvh, 148px);
+  }
+
+  @media (orientation: landscape) {
+    :root {
+      --zone-height: clamp(64px, 12dvh, 96px);
+    }
+  }
 }
 
 * {
@@ -83,7 +104,7 @@ img {
 .app {
   position: relative;
   display: grid;
-  grid-template-rows: 64px auto 64px;
+  grid-template-rows: var(--zone-height) auto var(--zone-height);
   width: 100%;
   height: 100vh;
   height: 100dvh;
@@ -147,7 +168,7 @@ img {
 
 .zone__label {
   font-family: var(--pixel);
-  font-size: clamp(8px, 1.6vh, 12px);
+  font-size: clamp(10px, 1.8vh, 14px);
   letter-spacing: .16em;
   opacity: .42;
   text-shadow: 0 2px 0 rgba(0, 0, 0, .35);
@@ -182,8 +203,8 @@ img {
 
 .stage {
   position: relative;
-  width: min(100%, calc((100vh - 180px) * 16 / 9), 1200px);
-  width: min(100%, calc((100dvh - 180px) * 16 / 9), 1200px);
+  width: min(100%, calc((100vh - var(--zone-height) * 2 - 36px) * 16 / 9), 1200px);
+  width: min(100%, calc((100dvh - var(--zone-height) * 2 - 36px) * 16 / 9), 1200px);
   aspect-ratio: 16 / 9;
   overflow: hidden;
   background: #0a0f1b;
@@ -1238,15 +1259,6 @@ img {
 }
 
 @media (max-height: 660px) and (orientation: portrait) {
-  .app {
-    grid-template-rows: 56px auto 56px;
-  }
-
-  .stage {
-    width: min(100%, calc((100vh - 150px) * 16 / 9), 1200px);
-    width: min(100%, calc((100dvh - 150px) * 16 / 9), 1200px);
-  }
-
   .title-art {
     display: none;
   }
