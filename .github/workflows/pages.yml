@@ -39,6 +39,11 @@ jobs:
         with:
           path: _site
 
+      # De artifact-API is soms even niet bijgewerkt; zonder korte pauze
+      # meldt deploy-pages dat er geen artifact is.
+      - name: Wacht op artifact
+        run: sleep 20
+
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
