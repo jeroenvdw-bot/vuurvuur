@@ -31,7 +31,8 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  /* Touch strips grow with the screen height, but stay usable on short ones. */
+  --app-pad-y: calc(max(8px, var(--safe-top)) + max(8px, var(--safe-bottom)));
+  /* Touch areas fill the space above/below the stage, with a responsive minimum. */
   --zone-height: clamp(96px, 17vh, 148px);
 }
 
@@ -104,7 +105,7 @@ img {
 .app {
   position: relative;
   display: grid;
-  grid-template-rows: var(--zone-height) auto var(--zone-height);
+  grid-template-rows: minmax(var(--zone-height), 1fr) auto minmax(var(--zone-height), 1fr);
   width: 100%;
   height: 100vh;
   height: 100dvh;
@@ -132,7 +133,7 @@ img {
   mix-blend-mode: screen;
 }
 
-/* Slim touch strips above and below the stage. */
+/* Large touch areas above and below the stage, flush with the playfield. */
 .zone {
   position: relative;
   isolation: isolate;
@@ -203,8 +204,8 @@ img {
 
 .stage {
   position: relative;
-  width: min(100%, calc((100vh - var(--zone-height) * 2 - 36px) * 16 / 9), 1200px);
-  width: min(100%, calc((100dvh - var(--zone-height) * 2 - 36px) * 16 / 9), 1200px);
+  width: min(100%, calc((100vh - var(--zone-height) * 2 - var(--app-pad-y) - 20px) * 16 / 9), 1200px);
+  width: min(100%, calc((100dvh - var(--zone-height) * 2 - var(--app-pad-y) - 20px) * 16 / 9), 1200px);
   aspect-ratio: 16 / 9;
   overflow: hidden;
   background: #0a0f1b;
