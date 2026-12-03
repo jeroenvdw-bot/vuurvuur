@@ -556,20 +556,6 @@ img {
   50% { opacity: 1; transform: rotate(45deg) scale(1.08); }
 }
 
-.tagline {
-  max-width: 34ch;
-  margin: 2px 0 0;
-  color: #d5dfef;
-  font-family: var(--mini);
-  font-size: clamp(15px, 2.5vh, 21px);
-  line-height: 1.28;
-}
-
-.tagline strong {
-  color: #fff;
-  font-weight: 400;
-}
-
 .title-art {
   position: relative;
   display: flex;
@@ -772,15 +758,6 @@ img {
   letter-spacing: .03em;
 }
 
-.control-card span {
-  display: block;
-  margin-top: 4px;
-  color: #b9c6dc;
-  font-family: var(--mini);
-  font-size: clamp(11px, 1.6vh, 13px);
-  line-height: 1.2;
-}
-
 .menu-footer {
   display: flex;
   flex-wrap: wrap;
@@ -977,15 +954,6 @@ img {
   border-radius: 6px 6px 0 0;
 }
 
-.level-card__best {
-  position: absolute;
-  right: 10px;
-  bottom: 8px;
-  color: #72819e;
-  font-family: var(--mono);
-  font-size: 10px;
-}
-
 .screen-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1033,14 +1001,6 @@ img {
   font-size: clamp(28px, 5.6vw, 46px);
   line-height: .95;
   text-shadow: 0 4px 0 #7e2e1e;
-}
-
-.panel__tagline {
-  max-width: 40ch;
-  margin: 10px auto 0;
-  color: #bdc8dd;
-  font-size: clamp(13px, 2.2vh, 17px);
-  line-height: 1.32;
 }
 
 .tips {

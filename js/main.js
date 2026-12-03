@@ -31,7 +31,6 @@ const hudTime = document.getElementById("hud-time");
 const pauseButton = document.getElementById("pause-button");
 const stageToast = document.getElementById("stage-toast");
 const bootProgress = document.getElementById("boot-progress");
-const bootLabel = document.getElementById("boot-label");
 const canvas = document.getElementById("game");
 const topZone = document.getElementById("top-zone");
 const bottomZone = document.getElementById("bottom-zone");
@@ -154,9 +153,6 @@ function showMenu() {
   game.stop();
   hideHud();
   leaveGameMode();
-  const progress = getProgress();
-  const unlocked = progress.unlocked;
-  const allDone = LEVELS.every((level) => progress.levels[String(level.id)]);
   const installMarkup = installButtonMarkup();
 
   openOverlay(`
@@ -169,11 +165,6 @@ function showMenu() {
 
       <div class="logo-wrap">
         <h1 class="logo">VUUR<span class="logo__water">VUUR</span><span class="logo__spark"></span></h1>
-        <p class="tagline">${
-          allDone
-            ? "Alle branden zijn bedwongen. <strong>Jullie zijn een echt blusteam.</strong>"
-            : "Eén scherm, twee helden. <strong>Spring over het vuur of blus het samen.</strong>"
-        }</p>
       </div>
 
       <div class="menu-actions">
@@ -186,13 +177,13 @@ function showMenu() {
           <svg class="control-card__icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3 5.5 10h4v11h5V10h4L12 3Z" fill="#ffd36a"/>
           </svg>
-          <div><strong>ONDER: SPRINGEN</strong><span>Tik om over vuur te springen en waterflessen te pakken.</span></div>
+          <div><strong>ONDER: SPRINGEN</strong></div>
         </div>
         <div class="control-card control-card--top">
           <svg class="control-card__icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 2c0 0-7 8-7 13a7 7 0 0 0 14 0C19 10 12 2 12 2Z" fill="#6ee3ff"/>
           </svg>
-          <div><strong>BOVEN: BLUSSEN</strong><span>Houd vast en sleep om te richten. De watertank is beperkt.</span></div>
+          <div><strong>BOVEN: BLUSSEN</strong></div>
         </div>
       </div>
 
@@ -211,7 +202,6 @@ function showLevels() {
   game.stop();
   hideHud();
   leaveGameMode();
-  const progress = getProgress();
   const cards = LEVELS.map((level) => {
     const unlocked = isLevelUnlocked(level.id);
     const record = levelRecord(level.id);
@@ -222,11 +212,10 @@ function showLevels() {
           <span class="level-card__name">${level.name}</span>
           <span class="level-card__meta">
             ${levelCardStars(record?.stars || 0)}
-            <span>${record?.bestTime ? formatTime(record.bestTime) : "Nog niet gehaald"}</span>
+            ${record?.bestTime ? `<span>${formatTime(record.bestTime)}</span>` : ""}
           </span>
         </span>
         ${unlocked ? "" : `<span class="level-card__lock" aria-label="Vergrendeld"></span>`}
-        ${record?.bestTime ? `<span class="level-card__best">${record.extinguished}/${record.totalFires} geblust</span>` : ""}
       </button>
     `;
   }).join("");
@@ -236,16 +225,12 @@ function showLevels() {
       <div class="screen-head">
         <div>
           <h2>KIES EEN LEVEL</h2>
-          <p>${progress.unlocked} van ${LEVELS.length} vrijgespeeld</p>
         </div>
         <button class="btn btn--ghost btn--small" data-action="menu">Terug</button>
       </div>
       <div class="level-grid">${cards}</div>
       <div class="screen-actions">
         <button class="btn btn--primary" data-action="play">Verder spelen</button>
-      </div>
-      <div class="menu-footer">
-        <span>Haal sterren door weinig schade te nemen en genoeg branden te blussen.</span>
       </div>
     </section>
   `);
@@ -262,18 +247,12 @@ function showIntro(levelId) {
   game.stop();
   hideHud();
   leaveGameMode();
-  const record = levelRecord(level.id);
 
   openOverlay(`
     <section class="screen screen--intro">
       <div class="panel">
         <p class="kicker">LEVEL ${level.id} VAN ${LEVELS.length}</p>
         <h2>${level.name}</h2>
-        <p class="panel__tagline">${level.tagline}</p>
-        <ul class="tips">
-          ${level.intro.map((tip) => `<li>${tip}</li>`).join("")}
-        </ul>
-        ${record ? `<p class="menu-footer">Beste resultaat: ${levelCardStars(record.stars)} · ${formatTime(record.bestTime)}</p>` : ""}
         <div class="screen-actions">
           <button class="btn btn--primary" data-action="start-level" data-level="${level.id}">Start level</button>
           <button class="btn btn--ghost" data-action="levels">Levels</button>
@@ -315,7 +294,6 @@ function pauseGame() {
       <div class="panel panel--pause">
         <p class="kicker">LEVEL ${level.id}</p>
         <h2>PAUZE</h2>
-        <p class="panel__tagline">Even op adem komen. Het water wacht.</p>
         <div class="screen-actions">
           <button class="btn btn--primary" data-action="resume">Doorgaan</button>
           <button class="btn" data-action="restart">Opnieuw</button>
@@ -336,9 +314,7 @@ function resumeGame() {
 
 function showResult(stats) {
   const level = levelById(stats.levelId);
-  const previous = levelRecord(level.id);
-  const { stars, entry } = completeLevel(level, stats);
-  const isNewBest = !previous || stars > previous.stars;
+  const { entry } = completeLevel(level, stats);
   const isLast = level.id === LEVELS.length;
   const allDone = LEVELS.every((item) => {
     const record = levelRecord(item.id);
@@ -361,13 +337,6 @@ function showResult(stats) {
           <div class="title-water"><span></span></div>
         </div>
         <h2>${isLast && allDone ? "GEWELDIG!" : "GOED GEBLUST!"}</h2>
-        <p class="panel__tagline">${
-          isLast && allDone
-            ? "Je hebt alle vijf de levels uitgespeeld. Het vuur heeft geen kans meer."
-            : isNewBest
-              ? "Nieuw sterrenrecord! Blijf samenwerken voor de laatste ster."
-              : "Level gehaald. Probeer minder schade te nemen voor meer sterren."
-        }</p>
         <div class="result-stars" aria-label="${entry.stars} van 3 sterren">
           ${Array.from({ length: 3 }, (_, index) => starSvg(index < entry.stars)).join("")}
         </div>
@@ -396,7 +365,6 @@ function showGameOver(stats) {
       <div class="panel">
         <p class="kicker">LEVEL ${level.id}</p>
         <h2>AFGEBRAND</h2>
-        <p class="panel__tagline">De vlammen waren te snel. Richt de slang iets eerder en houd de straal op de hoge vuurmuren.</p>
         <div class="result-stats">
           <div class="result-stat"><span>Tijd</span><strong>${formatTime(stats.time)}</strong></div>
           <div class="result-stat"><span>Geblust</span><strong>${stats.extinguished}/${stats.totalFires}</strong></div>
@@ -526,11 +494,6 @@ async function boot() {
   try {
     assets = await loadAssets((progress) => {
       bootProgress.style.width = `${Math.max(4, Math.round(progress * 100))}%`;
-      if (progress > 0.74) {
-        bootLabel.textContent = "Waterdruppels en vonken klaarzetten…";
-      } else if (progress > 0.42) {
-        bootLabel.textContent = "Vuur blussen, sterren tellen…";
-      }
     });
 
     audio = new AudioEngine(assets.audio);

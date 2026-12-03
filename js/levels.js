@@ -6,16 +6,10 @@ export const LEVELS = [
   {
     id: 1,
     name: "Proeftuin",
-    tagline: "Een rustige eerste kennismaking met vuur en water.",
     theme: "meadow",
     length: 3600,
     speed: 78,
     targetTime: 50,
-    intro: [
-      "Onder: tik waar dan ook in het onderste vlak om te springen.",
-      "Boven: houd je vinger in het bovenste vlak en sleep links of rechts om te richten.",
-      "Water is beperkt. Spring onderweg naar de zwevende flessen om bij te tanken."
-    ],
     fires: [
       { x: 650, type: "camp" },
       { x: 1060, type: "wide" },
@@ -35,16 +29,10 @@ export const LEVELS = [
   {
     id: 2,
     name: "Houtstapel",
-    tagline: "Bredere vlammen vragen om een natte aanpak.",
     theme: "forest",
     length: 3900,
     speed: 82,
     targetTime: 52,
-    intro: [
-      "Brede branden zijn lastiger om over heen te springen.",
-      "Laat de bovenste speler de grootste vlammen vooraf nat spuiten.",
-      "De tank raakt leeg: spring naar flessen voordat je water op is."
-    ],
     fires: [
       { x: 620, type: "camp" },
       { x: 940, type: "wide" },
@@ -67,16 +55,10 @@ export const LEVELS = [
   {
     id: 3,
     name: "Fabriek",
-    tagline: "Hoge vuurmuren kun je niet springen. Samenwerken dus.",
     theme: "factory",
     length: 4300,
     speed: 86,
     targetTime: 56,
-    intro: [
-      "Een hoge vuurmuur stopt het personage. Alleen water kan erdoorheen.",
-      "Blijf richten terwijl het personage dichterbij komt.",
-      "Pak vlak voor een muur een fles: zonder water kom je niet verder."
-    ],
     fires: [
       { x: 560, type: "camp" },
       { x: 900, type: "barrel" },
@@ -100,16 +82,10 @@ export const LEVELS = [
   {
     id: 4,
     name: "Dorp in brand",
-    tagline: "Te veel branden, te weinig tijd. Kies je doelen.",
     theme: "village",
     length: 4700,
     speed: 90,
     targetTime: 59,
-    intro: [
-      "Niet elke brand hoeft geblust te worden: sommige zijn prima te springen.",
-      "Bewaar je water voor de hoge vuurmuren met het waarschuwingsbord.",
-      "Spring naar flessen om de tank te vullen; mik daarna weer op de muren."
-    ],
     fires: [
       { x: 540, type: "camp" },
       { x: 860, type: "wide" },
@@ -136,16 +112,10 @@ export const LEVELS = [
   {
     id: 5,
     name: "De grote brand",
-    tagline: "Het laatste vuur is enorm. Laat het niet winnen.",
     theme: "night",
     length: 5200,
     speed: 94,
     targetTime: 62,
-    intro: [
-      "De finale: een reusachtige brand verspert de weg.",
-      "Richt meteen zodra het vuur in beeld komt en houd de straal erop.",
-      "De tank is klein. Pak elke fles onderweg en bewaar water voor de muren."
-    ],
     fires: [
       { x: 520, type: "camp" },
       { x: 820, type: "wide" },
