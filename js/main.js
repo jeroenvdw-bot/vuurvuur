@@ -160,7 +160,7 @@ function showMenu() {
       <div class="title-art" aria-hidden="true">
         <div class="title-flame"></div>
         <img class="title-art__hero" src="./assets/kenney/characters/hero_c.png" alt="">
-        <div class="title-water"><span></span><small>WATER</small></div>
+        <div class="title-water"><span></span></div>
       </div>
 
       <div class="logo-wrap">
@@ -170,21 +170,6 @@ function showMenu() {
       <div class="menu-actions">
         <button class="btn btn--primary" data-action="play">Spelen</button>
         <button class="btn btn--water" data-action="levels">Levels</button>
-      </div>
-
-      <div class="control-cards">
-        <div class="control-card control-card--bottom">
-          <svg class="control-card__icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3 5.5 10h4v11h5V10h4L12 3Z" fill="#ffd36a"/>
-          </svg>
-          <div><strong>ONDER: SPRINGEN</strong></div>
-        </div>
-        <div class="control-card control-card--top">
-          <svg class="control-card__icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 2c0 0-7 8-7 13a7 7 0 0 0 14 0C19 10 12 2 12 2Z" fill="#6ee3ff"/>
-          </svg>
-          <div><strong>BOVEN: BLUSSEN</strong></div>
-        </div>
       </div>
 
       <div class="menu-footer">

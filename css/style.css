@@ -622,12 +622,6 @@ img {
   clip-path: polygon(50% 0, 88% 60%, 82% 82%, 65% 97%, 35% 97%, 18% 82%, 12% 60%);
 }
 
-.title-water small {
-  font-family: var(--pixel);
-  font-size: 9px;
-  letter-spacing: .15em;
-}
-
 @keyframes water-bob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(3px); }
@@ -713,49 +707,6 @@ img {
 
 .menu-actions .btn {
   flex: 1 1 0;
-}
-
-.control-cards {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  width: min(100%, 660px);
-}
-
-.control-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 74px;
-  padding: 11px 13px;
-  text-align: left;
-  background: rgba(255, 255, 255, .045);
-  border: 2px solid rgba(255, 255, 255, .1);
-  border-radius: 6px;
-}
-
-.control-card--top {
-  color: #c9f6ff;
-  background: linear-gradient(140deg, rgba(73, 195, 235, .13), rgba(255, 255, 255, .025));
-}
-
-.control-card--bottom {
-  color: #ffe4ac;
-  background: linear-gradient(140deg, rgba(255, 139, 42, .13), rgba(255, 255, 255, .025));
-}
-
-.control-card__icon {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 auto;
-}
-
-.control-card strong {
-  display: block;
-  font-family: var(--pixel);
-  font-size: clamp(12px, 2.1vh, 17px);
-  font-weight: 400;
-  letter-spacing: .03em;
 }
 
 .menu-footer {
@@ -1190,18 +1141,8 @@ img {
 
 /* Responsive tweaks */
 @media (max-width: 620px) {
-  .control-cards,
   .level-grid {
     grid-template-columns: 1fr;
-  }
-
-  .control-card {
-    min-height: 58px;
-  }
-
-  .control-card__icon {
-    width: 24px;
-    height: 24px;
   }
 
   .level-card {
@@ -1242,10 +1183,6 @@ img {
   .screen--levels,
   .screen--result {
     gap: 12px;
-  }
-
-  .control-cards {
-    display: none;
   }
 }
 
