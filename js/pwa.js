@@ -45,7 +45,7 @@ export function setupPwa(options = {}) {
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     const register = () => {
       navigator.serviceWorker
-        .register("./sw.js")
+        .register("./sw.js", { updateViaCache: "none" })
         .then((registration) => {
           registration.update().catch(() => {});
         })
